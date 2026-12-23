@@ -1,0 +1,28 @@
+{{ define "main" }}
+<header class="hero">
+  {{ with .Params.eyebrow }}<p class="eyebrow">{{ . }}</p>{{ end }}
+  <h1>{{ .Title }}</h1>
+  {{ with .Params.lede }}<p class="lede">{{ . | markdownify }}</p>{{ end }}
+</header>
+
+<main id="content">
+  {{ with .Params.values }}
+  <section class="values" aria-label="Values">
+    <ul>
+      {{ range . }}
+      <li>
+        <span class="preferred">{{ .preferred | markdownify }}</span>
+        <span class="over">over</span>
+        <span class="other">{{ .over | markdownify }}</span>
+      </li>
+      {{ end }}
+    </ul>
+    {{ with $.Params.valuesNote }}<p class="note">{{ . | markdownify }}</p>{{ end }}
+  </section>
+  {{ end }}
+
+  {{ with .Content }}
+  <article class="prose">{{ . }}</article>
+  {{ end }}
+</main>
+{{ end }}

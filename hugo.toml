@@ -1,0 +1,24 @@
+# Site served behind a TLS proxy at an unknown host: keep URLs root-relative by
+# default. Set the real origin at build time (BASE_URL build arg / repo variable)
+# to get absolute canonical and Open Graph URLs.
+baseURL = "/"
+locale = "en-us"
+title = "Manifesto for Slop-Driven Development"
+theme = "manifesto"
+copyright = "© 2026 The authors. Licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): share and adapt with attribution, not for commercial use, under the same license."
+
+enableRobotsTXT = true
+disableKinds = ["taxonomy", "term", "section", "rss"]
+
+[params]
+  description = "Specifications as the source of truth for building software with people and AI agents."
+  # Link shown in the footer; leave empty to hide.
+  repo = ""
+  # Overridden at build time through HUGO_PARAMS_VERSION.
+  version = "dev"
+
+[markup.goldmark.renderer]
+  unsafe = false
+
+[sitemap]
+  changeFreq = "monthly"

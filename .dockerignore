@@ -1,0 +1,12 @@
+# Allowlist: only what Hugo and the runtime image need.
+*
+!hugo.toml
+!archetypes/
+!assets/
+!content/
+!data/
+!i18n/
+!layouts/
+!static/
+!themes/
+!nginx/

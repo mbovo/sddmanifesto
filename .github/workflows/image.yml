@@ -1,0 +1,115 @@
+# Reusable: build + smoke-test the image, then (optionally) publish it
+# multi-arch to ghcr.io/<owner>/<repo>. Called by ci.yml and release.yml.
+name: Image
+
+on:
+  workflow_call:
+    inputs:
+      push:
+        description: Publish the image to GHCR after the smoke test
+        type: boolean
+        default: false
+    outputs:
+      image:
+        description: Image name, without tag
+        value: ${{ jobs.publish.outputs.image }}
+      version:
+        description: Version computed by docker/metadata-action
+        value: ${{ jobs.publish.outputs.version }}
+      digest:
+        description: Digest of the pushed multi-arch index
+        value: ${{ jobs.publish.outputs.digest }}
+
+permissions:
+  contents: read
+
+env:
+  PLATFORMS: linux/amd64,linux/arm64
+
+jobs:
+  test:
+    name: Build & smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: extractions/setup-just@v4
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: sddmanifesto:ci
+          build-args: |
+            VERSION=ci-${{ github.run_number }}
+            REVISION=${{ github.sha }}
+            BASE_URL=${{ vars.BASE_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: just smoke sddmanifesto:ci
+
+  publish:
+    name: Publish to GHCR
+    if: inputs.push
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+      version: ${{ steps.meta.outputs.version }}
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Image name
+        id: name
+        # Registry paths must be lowercase; repository owners may not be.
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - name: Tags and labels
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.name.outputs.image }}
+          # main -> edge + sha-<short>; tag v1.2.3 -> 1.2.3, 1.2, 1, latest
+          # (pre-releases like v1.2.3-rc.1 get only their exact tag; 0.x never gets a bare major).
+          tags: |
+            type=edge,branch=main
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=sha
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: ${{ env.PLATFORMS }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          annotations: ${{ steps.meta.outputs.annotations }}
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            REVISION=${{ github.sha }}
+            BASE_URL=${{ vars.BASE_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+          sbom: true

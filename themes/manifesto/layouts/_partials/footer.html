@@ -1,0 +1,7 @@
+<footer class="site-footer">
+  {{ with site.Copyright }}<p>{{ . | markdownify }}</p>{{ end }}
+  <p class="meta">
+    {{- with site.Params.repo }}<a href="{{ . }}">Source</a> · {{ end -}}
+    <span title="Site version">{{ site.Params.version | default "dev" }}</span>
+  </p>
+</footer>

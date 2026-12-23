@@ -1,0 +1,67 @@
+# Push a tag like v1.2.3 (or run `just release 1.2.3`) to publish:
+#   - ghcr.io/<owner>/<repo>:1.2.3, :1.2, :1 and :latest (multi-arch)
+#   - a GitHub release with generated notes and the rendered site as a tarball
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    name: Image
+    uses: ./.github/workflows/image.yml
+    with:
+      push: true
+    permissions:
+      contents: read
+      packages: write
+
+  github-release:
+    name: GitHub release
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Render site
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: site
+          outputs: type=local,dest=site
+          build-args: |
+            VERSION=${{ needs.image.outputs.version }}
+            BASE_URL=${{ vars.BASE_URL }}
+          cache-from: type=gha
+          provenance: false
+          sbom: false
+
+      - name: Archive site
+        run: tar -C site -czf "sddmanifesto-site-${GITHUB_REF_NAME}.tar.gz" .
+
+      - uses: softprops/action-gh-release@v3
+        with:
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          generate_release_notes: true
+          files: sddmanifesto-site-*.tar.gz
+          body: |
+            ### Container image
+
+            ```sh
+            docker pull ${{ needs.image.outputs.image }}:${{ needs.image.outputs.version }}
+            ```
+
+            Multi-arch (`linux/amd64`, `linux/arm64`) · digest `${{ needs.image.outputs.digest }}`
+            Serves plain HTTP on port **8080** as a non-root user; put it behind your TLS proxy.
