@@ -1,6 +1,6 @@
 ---
 title: "Slop Driven Development"
-eyebrow: "v0.1-gammaglucid-1"
+eyebrow: "v0.2"
 lede: >-
  We are uncovering faster ways of developing software by not looking at it. 
  Through this work we have come to value
