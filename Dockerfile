@@ -6,7 +6,7 @@
 # ($BUILDPLATFORM) — multi-arch builds need no QEMU emulation.
 # The Hugo version is pinned here only; the justfile reads it from this line.
 # ---------------------------------------------------------------------------
-FROM --platform=$BUILDPLATFORM ghcr.io/gohugoio/hugo:v0.173.0 AS build
+FROM --platform=$BUILDPLATFORM ghcr.io/gohugoio/hugo:v0.173.2 AS build
 
 # Absolute site origin (e.g. https://example.org/). Empty keeps hugo.toml's "/".
 ARG BASE_URL=""
